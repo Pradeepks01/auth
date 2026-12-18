@@ -132,11 +132,13 @@ func (p AppleProvider) RequiresPKCE() bool {
 }
 
 func (p AppleProvider) AuthCodeURL(state string, args ...oauth2.AuthCodeOption) string {
-	opts := make([]oauth2.AuthCodeOption, 0, 1)
+	opts := make([]oauth2.AuthCodeOption, 0, len(args)+1)
+	opts = append(opts, args...)
+	// Apple requires response_mode=form_post when requesting email or name scopes.
 	opts = append(opts, oauth2.SetAuthURLParam("response_mode", "form_post"))
 	authURL := p.Config.AuthCodeURL(state, opts...)
 	if authURL != "" {
-		if u, err := url.Parse(authURL); err != nil {
+		if u, err := url.Parse(authURL); err == nil {
 			u.RawQuery = strings.ReplaceAll(u.RawQuery, "+", "%20")
 			authURL = u.String()
 		}
